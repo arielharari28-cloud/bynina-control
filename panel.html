@@ -92,6 +92,7 @@ const addD=(s,n)=>{const d=fromIso(s);d.setDate(d.getDate()+n);return iso(d)};
 const hoy=()=>iso(Date.now());
 const diasDesde=ts=>ts?Math.max(0,Math.floor((Date.now()-ts)/86400000)):0;
 const hace=d=>d<=0?'hoy':d===1?'hace 1 día':'hace '+d+' días';
+const ACC={crear:'cargó',editar:'editó',borrar:'borró',restaurar:'restauró',debitado:'marcó debitado',reprogramar:'reprogramó',omitir:'salteó',facturar:'facturó',desfacturar:'anuló factura de',pedirBorrado:'pidió borrar',rechazarBorrado:'rechazó borrar',config:'cambió la configuración',quitar:'quitó',backup:'descargó el backup'};
 const money=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
 const ars=e=>{const m=Number(e.monto)||0;if((e.moneda||'ARS')==='ARS')return m;const c=Number(e.cotizacion)||Number(D.cfg.ultimaCotizacion)||0;return m*c};
 const diaDebito=f=>{const d=fromIso(f).getDay();return d===6?addD(f,2):d===0?addD(f,1):f};
@@ -109,7 +110,7 @@ function esperanOk(){
         l.push({t:nom,s:'Pidieron enviar sin esperar avío',tag:'Fábrica',ts:it.pedido_sin_avio.fecha,foto:it.foto,url:FAB}); }
       if(it.ficha_control_pendiente&&!it.ficha_ajuste_pendiente) l.push({t:nom,s:'Control de ficha corregida',tag:'Fábrica',ts:it.fecha_etapa,foto:it.foto,url:FAB});
     }); });
-  Object.values(D.grupos).forEach(g=>{ if(g&&g.pedido_capas_incompletas) l.push({t:'Corte '+(g.numero_corte||''),s:'Pidieron marcar encimado con capas incompletas',tag:'Fábrica',ts:g.pedido_capas_incompletas.fecha,url:FAB}); });
+  Object.entries(D.grupos).forEach(([gk,g])=>{ if(g&&g.pedido_capas_incompletas) l.push({t:'Corte '+corteKey(g.numero_corte||gk),s:'Pidieron marcar encimado con capas incompletas',tag:'Fábrica',ts:g.pedido_capas_incompletas.fecha,url:FAB}); });
   const tela={};
   Object.values(D.rollos).forEach(r=>Object.values((r&&r.usos)||{}).forEach(u=>{ if(!u||!u.pendiente) return; const c=String(u.corte||'—'); tela[c]=Math.max(tela[c]||0,u.fecha||0); }));
   Object.entries(D.rev).forEach(([k,f])=>{ if(f&&f.pendiente){ const c=String(f.corte||k); if(!Object.keys(tela).some(x=>corteKey(x)===corteKey(c))) tela[c]=f.fecha||0; } });
@@ -144,7 +145,7 @@ function render(){
   $('#n-cq').textContent=cq.n;
   $('#cq').innerHTML=ks.length?ks.map(k=>{const x=cq.g[k];return `<div class="row"><div class="b"><div class="t ${k==='vencido'?'rosa':''}">${k==='vencido'?'Vencidos sin debitar':k===t?'Hoy':fechaLarga(k)}</div><div class="sub">${x.l.map(c=>esc(c.cta||('Cheque '+(c.num||'')))).join(' · ')}</div></div><span class="num ${k==='vencido'?'rosa':''}">${money(x.tot)}</span></div>`}).join('')+`<div class="sub" style="margin-top:6px">Por día real de débito (sábado y domingo pasan al lunes).</div>`:'<div class="vacio">No hay cheques en los próximos 7 días.</div>';
   const nov=[...Object.values(D.act).map(a=>a&&{ts:a.timestamp,t:`${a.user||''} · ${a.action||''}`,s:a.details||'',tag:'Fábrica'}),
-    ...Object.values(D.elog).map(a=>a&&{ts:a.ts,t:`${a.user==='meli'?'Meli':a.user==='ariel'?'Ariel':a.user||''} · ${a.accion||''}`,s:a.resumen||'',tag:'Egresos'})]
+    ...Object.values(D.elog).map(a=>a&&{ts:a.ts,t:`${a.user==='meli'?'Meli':a.user==='ariel'?'Ariel':a.user||''} ${ACC[a.accion]||a.accion||''}`,s:a.resumen||'',tag:'Egresos'})]
     .filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,12);
   $('#nov').innerHTML=nov.length?nov.map(x=>`<div class="row"><span class="sub" style="min-width:44px">${new Date(x.ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</span><div class="b"><div class="t">${esc(x.t)}</div><div class="sub">${esc(String(x.s).slice(0,90))}</div></div><span class="tag">${x.tag}</span></div>`).join(''):'<div class="vacio">Sin novedades.</div>';
   document.querySelectorAll('[data-hecho]').forEach(b=>b.onclick=()=>db.ref('panel_ariel/items/'+b.dataset.hecho).update({hecho:true,hechoTs:Date.now()}));
