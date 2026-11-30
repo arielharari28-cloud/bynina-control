@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel · By Nina</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;700&family=Inter:wght@400;500;600&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+<style>
+/* Panel de Ariel (nov 2026): lo que espera su OK, la caja, sus charlas y tareas, y lo que pasó.
+   Solo lectura de fábrica y egresos; lo propio vive en panel_ariel/items. Estética de byninamayorista. */
+:root{--azul:#416096;--ciruela:#3F2A2F;--rosa:#9B5C6B;--celeste:#8FADC5;--linea:#ececec;--gris:#777;--fondo:#f6f6f6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:#111;font:15px/1.5 Inter,system-ui,sans-serif}
+.bar{background:var(--ciruela);color:#fff;font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:9px 16px;display:flex;justify-content:space-between;gap:8px}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:18px 16px 4px;max-width:1100px;margin:0 auto}
+.logo{font-family:'Playfair Display',serif;font-size:28px;letter-spacing:.04em}
+.sub{color:var(--gris);font-size:12.5px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 40px}
+.ks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.k{background:var(--fondo);border-radius:10px;padding:12px;text-decoration:none;color:inherit}
+.k b{display:block;font-family:Poppins;font-weight:700;font-size:26px;line-height:1.1}
+.k span{font-size:12.5px;color:var(--gris)}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px}
+h2{font-family:Poppins;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin:26px 0 6px;display:flex;justify-content:space-between;align-items:center}
+h2 .n{font-family:Inter;font-weight:600;font-size:12px;background:#e9eef4;color:#2d4a63;border-radius:40px;padding:1px 9px;letter-spacing:0}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--linea)}
+.row .b{flex:1}.row .t{font-size:14px}
+.img{width:38px;height:38px;border-radius:8px;object-fit:cover;background:var(--fondo);flex:none}
+.tag{font-size:11px;padding:2px 9px;border-radius:40px;background:#e6edf3;color:#2d4a63;white-space:nowrap}
+.dias{font-size:11px;padding:2px 9px;border-radius:40px;white-space:nowrap;background:var(--fondo);color:#555}
+.dias.r{background:#f5e6ea;color:#7a3f4d}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+.pill{font:500 12.5px Inter;padding:7px 14px;border-radius:40px;border:1px solid var(--azul);background:#fff;color:var(--azul);cursor:pointer;white-space:nowrap;text-decoration:none;min-height:34px;display:inline-flex;align-items:center}
+.pill.pri{background:var(--azul);color:#fff}
+.vacio{color:var(--gris);font-size:13px;padding:10px 0;border-top:1px solid var(--linea)}
+.rosa{color:var(--rosa)}
+.alta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.alta input,.alta select{font:16px Inter;padding:8px 12px;border:1px solid #ddd;border-radius:40px;flex:1;min-width:140px}
+#login{max-width:320px;margin:15vh auto;text-align:center;padding:0 16px}
+#login input{font:20px Inter;text-align:center;padding:10px;border:1px solid #ddd;border-radius:40px;width:100%;margin:14px 0}
+.err{color:var(--rosa);font-size:13px;min-height:18px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}.ks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+</head>
+<body>
+<div class="bar"><span>Nina · panel</span><span id="hora"></span></div>
+<div id="login" hidden>
+  <div class="logo">NINA</div><div class="sub">Panel de Ariel</div>
+  <input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Clave" aria-label="Clave">
+  <div class="err" id="perr"></div>
+  <button class="pill pri" id="pok" style="width:100%;justify-content:center">Entrar</button>
+</div>
+<div id="app" hidden>
+  <div class="top"><div class="logo">NINA</div><div class="sub" id="fecha"></div></div>
+  <div class="wrap">
+    <div class="ks" id="ks"></div>
+    <div class="cols">
+      <div>
+        <h2>Esperan tu OK <span class="n" id="n-ok">0</span></h2><div id="ok"></div>
+        <h2>Hablar con <span class="n" id="n-ch">0</span></h2><div id="ch"></div>
+        <h2>Mis tareas <span class="n" id="n-ta">0</span></h2><div id="ta"></div>
+        <div class="alta"><select id="atipo" aria-label="Tipo"><option value="tarea">Tarea</option><option value="charla">Hablar con</option></select><input id="atxt" placeholder="Hablar con Emir por logística" aria-label="Texto"><button class="pill" id="aok">Agregar</button></div>
+      </div>
+      <div>
+        <h2>Caja · cheques <span class="n" id="n-cq">0</span></h2><div id="cq"></div>
+        <h2>Novedades</h2><div id="nov"></div>
+        <h2>Atajos</h2>
+        <div class="alta">
+          <a class="pill" href="https://arielharari28-cloud.github.io/bynina-fabrica-v2/fabrica-PRUEBA.html" target="_blank" rel="noopener">Mi día de fábrica</a>
+          <a class="pill" href="https://arielharari28-cloud.github.io/bynina-egresos/egresos-bynina.html" target="_blank" rel="noopener">Egresos</a>
+          <a class="pill" href="https://arielharari28-cloud.github.io/bynina-dashboard/" target="_blank" rel="noopener">Dashboard</a>
+        </div>
+        <p class="sub" style="margin-top:10px">Los atrasados de fábrica (diseño, avíos, talleres) siguen en tu Mi día de fábrica.</p>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+{
+firebase.initializeApp({apiKey:"AIzaSyBqZ9ZkYfcDfXVEIGVsZM5_cByJkBXhVeA",authDomain:"bynina-c1eec.firebaseapp.com",databaseURL:"https://bynina-c1eec-default-rtdb.firebaseio.com",projectId:"bynina-c1eec",storageBucket:"bynina-c1eec.appspot.com",messagingSenderId:"1059883614729",appId:"1:1059883614729:web:bynina"});
+const db=firebase.database();
+const FAB='https://arielharari28-cloud.github.io/bynina-fabrica-v2/fabrica-PRUEBA.html';
+const EGR='https://arielharari28-cloud.github.io/bynina-egresos/egresos-bynina.html';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const D={secs:{},logi:{},rollos:{},rev:{},grupos:{},act:{},egr:{},ctas:{},cfg:{},borr:{},elog:{},items:{}};
+const iso=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+const fromIso=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(s,n)=>{const d=fromIso(s);d.setDate(d.getDate()+n);return iso(d)};
+const hoy=()=>iso(Date.now());
+const diasDesde=ts=>ts?Math.max(0,Math.floor((Date.now()-ts)/86400000)):0;
+const hace=d=>d<=0?'hoy':d===1?'hace 1 día':'hace '+d+' días';
+const money=n=>'$ '+Math.round(n||0).toLocaleString('es-AR');
+const ars=e=>{const m=Number(e.monto)||0;if((e.moneda||'ARS')==='ARS')return m;const c=Number(e.cotizacion)||Number(D.cfg.ultimaCotizacion)||0;return m*c};
+const diaDebito=f=>{const d=fromIso(f).getDay();return d===6?addD(f,2):d===0?addD(f,1):f};
+const fechaLarga=s=>fromIso(s).toLocaleDateString('es-AR',{weekday:'long',day:'2-digit',month:'2-digit'});
+const corteKey=n=>String(n||'').replace(/^corte\s*/i,'').trim();
+const img=src=>src?`<img class="img" src="${esc(src)}" loading="lazy" alt="">`:'<div class="img"></div>';
+
+function esperanOk(){
+  const l=[];
+  Object.entries(D.secs).forEach(([sid,sec])=>{ if(!sec||sid==='fabrica_complementos_entregados') return;
+    Object.values(sec.items||{}).forEach(it=>{ if(!it) return;
+      const nom=`${it.code?it.code+' · ':''}${it.name||''}`;
+      if(it.sin_confirmar) l.push({t:nom,s:'Confirmar corte'+(it.numero_corte?' · corte '+corteKey(it.numero_corte):''),tag:'Fábrica',ts:it.fecha_etapa||it.fecha_ingreso,foto:it.foto,url:FAB});
+      if(it.pedido_sin_avio){ const avs=Object.values(it.avios||{}); if(avs.length&&!avs.every(a=>a&&a.recibido))
+        l.push({t:nom,s:'Pidieron enviar sin esperar avío',tag:'Fábrica',ts:it.pedido_sin_avio.fecha,foto:it.foto,url:FAB}); }
+      if(it.ficha_control_pendiente&&!it.ficha_ajuste_pendiente) l.push({t:nom,s:'Control de ficha corregida',tag:'Fábrica',ts:it.fecha_etapa,foto:it.foto,url:FAB});
+    }); });
+  Object.values(D.grupos).forEach(g=>{ if(g&&g.pedido_capas_incompletas) l.push({t:'Corte '+(g.numero_corte||''),s:'Pidieron marcar encimado con capas incompletas',tag:'Fábrica',ts:g.pedido_capas_incompletas.fecha,url:FAB}); });
+  const tela={};
+  Object.values(D.rollos).forEach(r=>Object.values((r&&r.usos)||{}).forEach(u=>{ if(!u||!u.pendiente) return; const c=String(u.corte||'—'); tela[c]=Math.max(tela[c]||0,u.fecha||0); }));
+  Object.entries(D.rev).forEach(([k,f])=>{ if(f&&f.pendiente){ const c=String(f.corte||k); if(!Object.keys(tela).some(x=>corteKey(x)===corteKey(c))) tela[c]=f.fecha||0; } });
+  Object.entries(tela).forEach(([c,ts])=>l.push({t:'Corte '+corteKey(c),s:'Revisar consumo de tela',tag:'Tela',ts,url:FAB}));
+  Object.values(D.logi).forEach(it=>{ if(it&&it.estado==='pendiente_dividir') l.push({t:`${it.code||''}${it.name?' · '+it.name:''}`,s:'Para dividir'+(it.taller?' · '+it.taller:''),tag:'Logística',ts:it.fecha_control_cerrado,foto:it.foto,url:FAB}); });
+  Object.values(D.borr).forEach(b=>{ if(b) l.push({t:b.resumen||'Pedido de borrado',s:'Meli pidió borrar · '+(b.motivo||''),tag:'Egresos',ts:b.ts,url:EGR}); });
+  return l.sort((a,b)=>(a.ts||0)-(b.ts||0));
+}
+function cheques(){
+  const t=hoy(), lim=addD(t,7), l=[];
+  Object.values(D.egr).forEach(e=>{ if(!e||!e.cheque||!e.cheque.venc||e.cheque.debitado) return;
+    const deb=diaDebito(e.cheque.venc); if(deb>lim) return;
+    l.push({deb,venc:e.cheque.venc,monto:ars(e),cta:(D.ctas[e.cuenta]||{}).nombre||e.nota||'',num:e.cheque.num}); });
+  const g={}; l.forEach(c=>{ const k=c.deb<t?'vencido':c.deb; (g[k]=g[k]||{l:[],tot:0}); g[k].l.push(c); g[k].tot+=c.monto; });
+  return {g,tot:l.reduce((s,c)=>s+c.monto,0),n:l.length,venc:(g.vencido||{tot:0}).tot};
+}
+function render(){
+  const t=hoy(); $('#fecha').textContent=fechaLarga(t); $('#hora').textContent=new Date().toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'});
+  const ok=esperanOk(), cq=cheques();
+  const its=Object.entries(D.items).map(([id,v])=>({id,...v})).filter(x=>x&&!x.hecho).sort((a,b)=>(a.creado||0)-(b.creado||0));
+  const ch=its.filter(x=>x.tipo==='charla'), ta=its.filter(x=>x.tipo!=='charla');
+  const viejas=its.filter(x=>diasDesde(x.creado)>=3).length;
+  $('#ks').innerHTML=[[ok.length,'esperan tu OK','#ok'],[cq.n,'cheques en 7 días · '+money(cq.tot),'#cq'],[ch.length,'charlas pendientes','#ch'],[viejas,'tareas o charlas con 3+ días','#ta']]
+    .map(([n,l,h],i)=>`<a class="k" href="${h}"><b class="${i===3&&n?'rosa':''}">${n}</b><span>${esc(l)}</span></a>`).join('');
+  const fila=(x,der)=>`<div class="row">${x.foto!==undefined?img(x.foto):''}<div class="b"><div class="t">${esc(x.t)}</div><div class="sub">${esc(x.s)}</div></div>${der}</div>`;
+  $('#n-ok').textContent=ok.length;
+  $('#ok').innerHTML=ok.length?ok.map(x=>{const d=diasDesde(x.ts);return fila(x,`<span class="tag">${esc(x.tag)}</span>${x.ts?`<span class="dias ${d>=2?'r':''}">${hace(d)}</span>`:''}<a class="pill" href="${x.url}" target="_blank" rel="noopener">Abrir</a>`)}).join(''):'<div class="vacio">Nada esperando tu OK.</div>';
+  const filaItem=x=>{const d=diasDesde(x.creado);return `<div class="row"><div class="b"><div class="t">${esc(x.texto)}</div><div class="sub">${esc([x.persona,x.cuando,'anotado '+hace(d)].filter(Boolean).join(' · '))}</div></div><span class="dias ${d>=3?'r':''}">${d}d</span><button class="pill" data-hecho="${esc(x.id)}">Hecho</button></div>`};
+  $('#n-ch').textContent=ch.length; $('#ch').innerHTML=ch.length?ch.map(filaItem).join(''):'<div class="vacio">No tenés charlas pendientes.</div>';
+  $('#n-ta').textContent=ta.length; $('#ta').innerHTML=ta.length?ta.map(filaItem).join(''):'<div class="vacio">No tenés tareas sueltas.</div>';
+  const ks=Object.keys(cq.g).sort((a,b)=>a==='vencido'?-1:b==='vencido'?1:a.localeCompare(b));
+  $('#n-cq').textContent=cq.n;
+  $('#cq').innerHTML=ks.length?ks.map(k=>{const x=cq.g[k];return `<div class="row"><div class="b"><div class="t ${k==='vencido'?'rosa':''}">${k==='vencido'?'Vencidos sin debitar':k===t?'Hoy':fechaLarga(k)}</div><div class="sub">${x.l.map(c=>esc(c.cta||('Cheque '+(c.num||'')))).join(' · ')}</div></div><span class="num ${k==='vencido'?'rosa':''}">${money(x.tot)}</span></div>`}).join('')+`<div class="sub" style="margin-top:6px">Por día real de débito (sábado y domingo pasan al lunes).</div>`:'<div class="vacio">No hay cheques en los próximos 7 días.</div>';
+  const nov=[...Object.values(D.act).map(a=>a&&{ts:a.timestamp,t:`${a.user||''} · ${a.action||''}`,s:a.details||'',tag:'Fábrica'}),
+    ...Object.values(D.elog).map(a=>a&&{ts:a.ts,t:`${a.user==='meli'?'Meli':a.user==='ariel'?'Ariel':a.user||''} · ${a.accion||''}`,s:a.resumen||'',tag:'Egresos'})]
+    .filter(Boolean).sort((a,b)=>(b.ts||0)-(a.ts||0)).slice(0,12);
+  $('#nov').innerHTML=nov.length?nov.map(x=>`<div class="row"><span class="sub" style="min-width:44px">${new Date(x.ts).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit'})}</span><div class="b"><div class="t">${esc(x.t)}</div><div class="sub">${esc(String(x.s).slice(0,90))}</div></div><span class="tag">${x.tag}</span></div>`).join(''):'<div class="vacio">Sin novedades.</div>';
+  document.querySelectorAll('[data-hecho]').forEach(b=>b.onclick=()=>db.ref('panel_ariel/items/'+b.dataset.hecho).update({hecho:true,hechoTs:Date.now()}));
+}
+let tmr=null; const pedir=()=>{clearTimeout(tmr);tmr=setTimeout(render,150)};
+function escuchar(){
+  const on=(path,k,q)=>(q||db.ref(path)).on('value',s=>{D[k]=s.val()||{};pedir()});
+  on('fabrica_v5/sections','secs'); on('fabrica_v5/logistica/items','logi'); on('fabrica_v5/telas_stock/rollos','rollos');
+  on('fabrica_v5/revision_tela','rev'); on('fabrica_v5/grupos_corte','grupos');
+  on('','act',db.ref('fabrica_v5/actividad').orderByChild('timestamp').limitToLast(12));
+  on('egresos_v1/egresos','egr'); on('egresos_v1/cuentas','ctas'); on('egresos_v1/config','cfg'); on('egresos_v1/borrados','borr');
+  on('','elog',db.ref('egresos_v1/log').orderByChild('ts').limitToLast(12));
+  on('panel_ariel/items','items');
+  setInterval(render,60000);
+}
+$('#aok').onclick=()=>{const v=$('#atxt').value.trim();if(!v)return;db.ref('panel_ariel/items').push({tipo:$('#atipo').value,texto:v,creado:Date.now(),hecho:false,por:'panel'});$('#atxt').value=''};
+async function entrar(){
+  const pins=(await db.ref('egresos_v1/config/pins').once('value')).val()||{};
+  if($('#pin').value!==String(pins.ariel||'')){$('#perr').textContent='Clave incorrecta.';return}
+  try{localStorage.setItem('panel_ok',String(pins.ariel))}catch(e){}
+  $('#login').hidden=true;$('#app').hidden=false;escuchar();
+}
+$('#pok').onclick=entrar; $('#pin').onkeydown=e=>{if(e.key==='Enter')entrar()};
+(async()=>{let g=null;try{g=localStorage.getItem('panel_ok')}catch(e){}
+  const pins=(await db.ref('egresos_v1/config/pins').once('value')).val()||{};
+  if(g&&g===String(pins.ariel)){$('#app').hidden=false;escuchar()}else $('#login').hidden=false;})();
+}
+</script>
+</body>
+</html>
